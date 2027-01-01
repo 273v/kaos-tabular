@@ -200,6 +200,21 @@ def _duckdb_reader_for_path(path: Path) -> str | None:
     raise ValueError(msg)
 
 
+def _memory_config() -> dict[str, str | bool | int | float | list[str]]:
+    """Return the DuckDB config for an in-memory engine.
+
+    DuckDB 2.0 starts a separate async I/O pool of four threads per core
+    for every instance, on top of one worker per core. The MCP server keeps
+    one in-memory engine per session, so on a large machine a few dozen
+    sessions could use up the process limit. One async thread keeps the
+    footprint close to DuckDB 1.x. Callers can raise it again with
+    ``SET async_threads``. DuckDB 1.x rejects the setting, so omit it there.
+    """
+    if int(duckdb.__version__.split(".", 1)[0]) < 2:
+        return {}
+    return {"async_threads": 1}
+
+
 # ---------------------------------------------------------------------------
 # TabularEngine
 # ---------------------------------------------------------------------------
@@ -225,7 +240,12 @@ class TabularEngine:
         read_only: bool = False,
     ) -> None:
         db_str = str(db_path) if db_path else ""
-        self._con: duckdb.DuckDBPyConnection = duckdb.connect(db_str, read_only=read_only)
+        # File databases keep DuckDB's defaults: two connections to one file in
+        # the same process must use the same config.
+        config = {} if db_path else _memory_config()
+        self._con: duckdb.DuckDBPyConnection = duckdb.connect(
+            db_str, read_only=read_only, config=config
+        )
         self._db_path = Path(db_path) if db_path else None
         self._read_only = read_only
         self._history: list[EngineEvent] = []

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Update locked dependencies to clear known vulnerabilities in `certifi`
+  and `pyjwt`.
+
+### Fixed
+
+- **Thread use with DuckDB 2.** DuckDB 2.0 starts an extra I/O pool of four
+  threads per core for every instance, and the MCP server keeps one in-memory
+  engine per session. In-memory engines now set `async_threads` to 1, which
+  keeps thread use close to DuckDB 1.x. File databases keep DuckDB's defaults.
+
 ## [0.1.4] — 2026-09-23
 
 ### Fixed

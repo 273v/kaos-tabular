@@ -19,6 +19,7 @@ import csv
 from pathlib import Path
 
 import pytest
+from kaos_core import TextContent
 
 from kaos_tabular.engine import (
     _AGGREGATE_FUNCTIONS,
@@ -484,7 +485,9 @@ async def test_aggregate_tool_typo_returns_did_you_mean(
         )
         assert result.isError is True
         assert result.content
-        assert "Did you mean 'sales'" in result.content[0].text  # ty: ignore[unresolved-attribute]
+        message = result.content[0]
+        assert isinstance(message, TextContent)
+        assert "Did you mean 'sales'" in message.text
     finally:
         _session.SESSION_REGISTRY._engines.pop("test-agg-err", None)
 
@@ -504,7 +507,9 @@ async def test_aggregate_tool_bad_payload_shape_surfaces_error(
             context=ctx,  # ty: ignore[invalid-argument-type]
         )
         assert result.isError is True
-        assert "non-empty" in result.content[0].text  # ty: ignore[unresolved-attribute]
+        message = result.content[0]
+        assert isinstance(message, TextContent)
+        assert "non-empty" in message.text
     finally:
         _session.SESSION_REGISTRY._engines.pop("test-agg-shape", None)
 
@@ -562,7 +567,9 @@ async def test_top_k_tool_missing_by_returns_error(
             context=ctx,  # ty: ignore[invalid-argument-type]
         )
         assert result.isError is True
-        assert "by= is required" in result.content[0].text  # ty: ignore[unresolved-attribute]
+        message = result.content[0]
+        assert isinstance(message, TextContent)
+        assert "by= is required" in message.text
     finally:
         _session.SESSION_REGISTRY._engines.pop("test-topk-err", None)
 

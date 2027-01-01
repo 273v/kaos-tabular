@@ -19,6 +19,7 @@ and falls back to an ephemeral engine when context is ``None``.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
@@ -54,6 +55,29 @@ class _CountingEngine(TabularEngine):
     def close(self) -> None:
         self.close_count += 1
         super().close()
+
+
+def test_in_memory_engine_limits_async_threads() -> None:
+    """Cached session engines must not each start DuckDB 2's large I/O pool."""
+    with TabularEngine() as engine:
+        rows = engine._con.execute(
+            "SELECT value FROM duckdb_settings() WHERE name = 'async_threads'"
+        ).fetchall()
+    # DuckDB 1.x has no such setting.
+    expected = [("1",)] if int(duckdb.__version__.split(".", 1)[0]) >= 2 else []
+    assert rows == expected
+
+
+def test_file_engine_shares_database_with_plain_connection(tmp_path: Path) -> None:
+    """A file engine uses the default config, so other connections can join it."""
+    path = tmp_path / "shared.duckdb"
+    with TabularEngine(db_path=path) as engine:
+        engine._con.execute("CREATE TABLE t AS SELECT 1 AS a")
+        other = duckdb.connect(str(path))
+        try:
+            assert other.execute("SELECT a FROM t").fetchall() == [(1,)]
+        finally:
+            other.close()
 
 
 # ---------------------------------------------------------------------------

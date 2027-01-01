@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING
 from kaos_core.path_resolver import resolve_input_path
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator
 
     from kaos_core.base.context import KaosContext
     from kaos_core.path_resolver import ResolvedInput
@@ -54,7 +54,7 @@ _TABULAR_MIMES: tuple[str, ...] = (
 async def resolve_tabular_input(
     path_or_uri: str,
     context: KaosContext | None,
-) -> AsyncIterator[ResolvedInput]:
+) -> AsyncGenerator[ResolvedInput]:
     """Resolve an agent-supplied tabular path/URI to an on-disk file.
 
     Yields a :class:`~kaos_core.path_resolver.ResolvedInput` whose
